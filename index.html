@@ -52,7 +52,7 @@ kbd{font-family:"Silkscreen",ui-monospace,monospace;font-size:12px;color:var(--i
 <div class="wrap">
   <header>
     <h1>SAJAY'S ARCADE</h1>
-    <span class="tag"><span id="nowPlaying">Pick a cabinet</span> <a class="fs" href="flagfall/" style="text-decoration:none;background:#7a1016;border-color:#c4151c">NEW: FLAGFALL 3D</a> <button class="fs" id="arcadeBtn" type="button" hidden>← ARCADE</button> <button class="fs" id="fsBtn" type="button">FULLSCREEN (F)</button></span>
+    <span class="tag"><span id="nowPlaying">Pick a cabinet</span> <a class="fs" id="ctfLink" href="flagfall/" style="text-decoration:none;background:#7a1016;border-color:#c4151c">PLAY FLAGFALL 3D</a> <button class="fs" id="arcadeBtn" type="button" hidden>← ARCADE</button> <button class="fs" id="fsBtn" type="button">FULLSCREEN (F)</button></span>
   </header>
   <div class="screen">
     <canvas id="game" width="960" height="600" tabindex="0" aria-label="Game screen. Click, then press Enter to launch."></canvas>
@@ -706,7 +706,7 @@ function update(dt){
     if(just.has('Tap')&&tapX!=null){const i=cabAt(tapX,tapY);if(i<0)just.delete('Tap');else if(i!==lobbySel){lobbySel=i;sfx.blip();just.delete('Tap');}}
     if(confirmPressed()){
       const c=CABS[lobbySel];
-      if(c.ready){jingle([523,784,1047,1568],'square',.06,.07);if(c.id==='flag')fdOpen();else if(c.id==='burrow')bdOpen();else if(c.id==='swarm')swOpen();else if(c.id==='chomp')chOpen();else if(c.id==='shelf')shOpen();else toAttract(false);}
+      if(c.ready){jingle([523,784,1047,1568],'square',.06,.07);if(c.id==='ctf'){if(ON_SITE)location.href='flagfall/';else lobbyMsg=4;}else if(c.id==='flag')fdOpen();else if(c.id==='burrow')bdOpen();else if(c.id==='swarm')swOpen();else if(c.id==='chomp')chOpen();else if(c.id==='shelf')shOpen();else toAttract(false);}
       else{lobbyMsg=1.8;tone('square',220,140,.25,.06);}
     }
     return;
@@ -1646,6 +1646,7 @@ function drawShelf(){
 // ================= SaJay's Arcade lobby =================
 const CABS=[
   {id:'lots',name:'LORD OF THE STARS',tag:'Fly pilot Sagan against the Iron Sentinel',acc:'#ffd24a',ready:true},
+  {id:'ctf',name:'FLAGFALL 3D',tag:'Online bubble battle · capture the flag with friends or bots',acc:'#ff5a5a',ready:true},
   {id:'flag',name:'FLAG DASH',tag:'Race the maze, grab the flags, lose the chasers',acc:'#6ff29a',ready:true},
   {id:'burrow',name:'BURROW BUDDY',tag:'Tunnel deep, freeze critters, drop boulders',acc:'#e0a050',ready:true},
   {id:'chomp',name:'CHOMP CIRCUIT',tag:'A hungry robot, a maze, four security drones',acc:'#45e0ff',ready:true},
@@ -1653,7 +1654,7 @@ const CABS=[
   {id:'shelf',name:'SHELF STACK',tag:'Stack falling books, fill shelves, finish a series',acc:'#ff9a3d',ready:true},
 ];
 let lobbySel=0,lobbyT=0,lobbyMsg=0;
-const CAB_W=130,CAB_GAP=20,CAB_X0=(W-(CAB_W*6+CAB_GAP*5))/2,CAB_Y=150;
+const CAB_W=118,CAB_GAP=14,CAB_X0=(W-(CAB_W*7+CAB_GAP*6))/2,CAB_Y=150;
 const cabX=i=>CAB_X0+i*(CAB_W+CAB_GAP);
 function cabAt(x,y){for(let i=0;i<CABS.length;i++){const cx=cabX(i);if(x>=cx&&x<=cx+CAB_W&&y>=CAB_Y-20&&y<=CAB_Y+300)return i;}return -1;}
 function toLobby(){state='lobby';lobbyT=0;paused=false;stopSpeech();}
@@ -1729,7 +1730,18 @@ function previewShelf(x,y,w,h,t){
   for(let r=1;r<=3;r++){ctx.fillStyle='#6b4426';ctx.fillRect(x,y+h-r*S-2+S-1,w,2);}
   const fy=y+((t*30)%(h-3*S-10)),fx=x+3*S;ctx.fillStyle='#ff9a3d';for(const[a,b]of[[0,0],[1,0],[1,1],[2,1]]){ctx.fillRect(fx+a*S+1,fy+b*S,S-2,S-1);}
 }
-const PREVIEW={lots:previewLots,chomp:previewChomp,swarm:previewSwarm,burrow:previewBurrow,flag:previewFlag,shelf:previewShelf};
+// FLAGFALL is its own page: open it directly on the public site, or point to the top-bar link elsewhere
+const ON_SITE=true;
+function previewCtf(x,y,w,h,t){
+  ctx.fillStyle='#a5defa';ctx.fillRect(x,y,w,h*.5);ctx.fillStyle='#93cf7c';ctx.fillRect(x,y+h*.5,w,h*.5);
+  ctx.fillStyle='#8f4a2c';ctx.fillRect(x,y+h*.28,w*.3,h*.34);ctx.fillStyle='#4f8784';ctx.fillRect(x+w*.74,y+h*.34,w*.26,h*.24);
+  const fx=x+w*.55+Math.sin(t)*w*.12,fy=y+h*.38;ctx.fillStyle='#35c8c0';ctx.fillRect(fx-6,fy,12,16);ctx.fillRect(fx-4,fy-9,8,8);ctx.fillStyle='#fff0a8';ctx.fillRect(fx-3,fy-6,6,2);ctx.fillStyle='#135a5c';ctx.fillRect(fx-5,fy+16,4,9);ctx.fillRect(fx+1,fy+16,4,9);
+  ctx.fillStyle='#f0e6d8';ctx.fillRect(fx+8,fy-14,2,26);ctx.fillStyle='#ff8a3c';ctx.fillRect(fx+10,fy-14,12+Math.sin(t*6)*2,8);
+  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(x+w*.6,y+h);ctx.lineTo(x+w*.56,y+h*.74);ctx.lineTo(x+w*.64,y+h*.7);ctx.lineTo(x+w*.84,y+h);ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillRect(x+w/2-5,y+h/2,10,1);ctx.fillRect(x+w/2,y+h/2-5,1,10);
+  for(let i=0;i<3;i++){const k=(t*.5+i/3)%1;dot([x+w*(.6-k*.1),y+h*(.7-k*.3)],5-k*3,'rgba(200,241,255,.8)');}
+}
+const PREVIEW={ctf:previewCtf,lots:previewLots,chomp:previewChomp,swarm:previewSwarm,burrow:previewBurrow,flag:previewFlag,shelf:previewShelf};
 
 function drawCabinet(i,sel){
   const c=CABS[i],x=cabX(i),bob=sel?Math.sin(lobbyT*3)*3-12:0,y=CAB_Y+bob,t=lobbyT+i*1.7;
@@ -1772,12 +1784,12 @@ function drawLobby(){
   const c=CABS[lobbySel];
   ctx.fillStyle='rgba(24,18,52,.78)';ctx.fillRect(0,H-88,W,88);
   text(c.name,W/2,H-58,22,c.acc,'center');text(c.tag,W/2,H-34,12,'#c9cfe8','center');
-  if(c.ready)text('HI '+pad6(c.id==='flag'?fdHi:c.id==='burrow'?bdHi:c.id==='swarm'?swHi:c.id==='chomp'?chHi:c.id==='shelf'?shHi:hiScore()),W-24,H-58,12,'#8b94ba','right');
+  if(c.ready&&c.id!=='ctf')text('HI '+pad6(c.id==='flag'?fdHi:c.id==='burrow'?bdHi:c.id==='swarm'?swHi:c.id==='chomp'?chHi:c.id==='shelf'?shHi:hiScore()),W-24,H-58,12,'#8b94ba','right');
   text(c.ready?'ENTER TO PLAY':'COMING SOON',24,H-58,12,c.ready?'#6ff29a':'#ff9ad0');
   text('← → CHOOSE A CABINET',24,H-14,10,'#b8b0e0');
   text(!AC?'PRESS ANY KEY FOR MUSIC':muted?'M · MUSIC ON':'M · MUSIC OFF',W-24,H-14,10,'#b8b0e0','right');
   if(lobbyMsg>0){ctx.globalAlpha=Math.min(1,lobbyMsg*2);ctx.fillStyle='rgba(5,6,13,.85)';ctx.fillRect(W/2-190,CAB_Y+100,380,50);ctx.strokeStyle=c.acc;ctx.strokeRect(W/2-190,CAB_Y+100,380,50);
-    text(c.name+' IS STILL BEING BUILT',W/2,CAB_Y+131,13,'#ffffff','center');ctx.globalAlpha=1;}
+    text(c.id==='ctf'?'CLICK "PLAY FLAGFALL 3D" UP TOP':c.name+' IS STILL BEING BUILT',W/2,CAB_Y+131,13,'#ffffff','center');ctx.globalAlpha=1;}
 }
 
 function toAttract(showScores){

@@ -1,10 +1,10 @@
-// FLAGFALL rules engine: map, movement, shooting, flags and bots. No rendering or networking, so it runs in Node too.
+// FLAGFALL rules engine: map, movement, bubbles, flags and bots. No rendering or networking, so it runs in Node too.
 (function(root){
 'use strict';
 const R=.4,HT=1.8,EYE=1.6,GRAV=20,JUMP=8,HX=40,HZ=24,SPEED=7,CARRY_SPEED=6;
 const WEAPONS=[
-  {name:'Rifle',cd:.12,dmg:13,pellets:1,spread:.012,mag:30,reload:1.5,range:90},
-  {name:'Scattergun',cd:.85,dmg:10,pellets:8,spread:.06,mag:6,reload:2,range:28},
+  {name:'Bubble Blaster',cd:.12,dmg:13,pellets:1,spread:.012,mag:30,reload:1.5,range:90},
+  {name:'Confetti Popper',cd:.85,dmg:10,pellets:8,spread:.06,mag:6,reload:2,range:28},
 ];
 const MELEE={cd:.6,dmg:55,range:2.3};
 const TEAMS=['Ember','Tide'],WIN=3,MATCH=300,RESPAWN=3,FLAG_X=35;
@@ -97,7 +97,7 @@ class Game{
   hurt(v,dmg,by,w,head){
     if(v.dead||v.safe>0||this.over)return;v.hp-=dmg;
     if(v.hp>0)return;
-    v.hp=0;v.dead=RESPAWN;v.deaths++;if(by&&by!==v)by.kills++;this.drop(v);this.ev.push({k:'kill',a:by?by.id:0,b:v.id,w,head:!!head,p:[v.x,v.y,v.z]});
+    v.hp=0;v.dead=RESPAWN;v.deaths++;if(by&&by!==v)by.kills++;this.drop(v);this.ev.push({k:'bop',a:by?by.id:0,b:v.id,w,head:!!head,p:[v.x,v.y,v.z]});
   }
   shoot(id,w,dirs){
     const p=this.pl.get(id),W=WEAPONS[w];if(!p||!W||p.dead||this.over||p.cd>.03||!Array.isArray(dirs))return;p.cd=W.cd;p.safe=0;
@@ -107,7 +107,7 @@ class Game{
       const d=[d0[0]/l,d0[1]/l,d0[2]/l],wall=raycast(o,d,W.range);let t=wall.t,v=null;
       for(const q of this.pl.values()){if(q.team===p.team||q.dead)continue;const h=slab(o,d,q.x-R,q.y,q.z-R,q.x+R,q.y+HT,q.z+R);if(h&&h.t<t){t=h.t;v=q;}}
       const e=[o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t];ends.push(e);
-      if(v){const head=e[1]>v.y+1.45;this.ev.push({k:'blood',id:v.id,by:p.id,p:e,d,head});this.hurt(v,W.dmg*(head?1.7:1),p,w,head);}
+      if(v){const head=e[1]>v.y+1.45;this.ev.push({k:'splash',id:v.id,by:p.id,p:e,d,head});this.hurt(v,W.dmg*(head?1.7:1)*(p.bot?.6:1),p,w,head);}
     }
     this.ev.push({k:'shot',id,w,e:ends});
   }
@@ -115,7 +115,7 @@ class Game{
     const p=this.pl.get(id);if(!p||p.dead||this.over||p.mcd>.03)return;p.mcd=MELEE.cd;p.safe=0;this.ev.push({k:'swing',id});
     const f=dirOf(p.yaw,0);let best=null,bd=MELEE.range;
     for(const q of this.pl.values()){if(q.team===p.team||q.dead)continue;const dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz);if(l<bd&&Math.abs(q.y-p.y)<1.6&&(l<.5||(dx*f[0]+dz*f[2])/l>.6)&&this.sees(p,q)){bd=l;best=q;}}
-    if(best){this.ev.push({k:'blood',id:best.id,by:p.id,p:[best.x,best.y+1.2,best.z],d:f,head:false});this.hurt(best,MELEE.dmg,p,9,false);}
+    if(best){this.ev.push({k:'splash',id:best.id,by:p.id,p:[best.x,best.y+1.2,best.z],d:f,head:false});this.hurt(best,MELEE.dmg*(p.bot?.6:1),p,9,false);}
   }
   sees(a,b){const o=[a.x,a.y+EYE,a.z],d=[b.x-a.x,b.y+1.2-o[1],b.z-a.z],l=Math.hypot(...d)||1;return raycast(o,d.map(v=>v/l),l).t>=l-.05;}
   tick(dt){
@@ -164,6 +164,6 @@ class Game{
     return{t:'s',pl:[...this.pl.values()].map(p=>[p.id,p.name,p.team,p.bot?1:0,r(p.x),r(p.y),r(p.z),r(p.yaw),r(p.pitch),Math.ceil(p.hp),r(Math.max(0,p.dead)),p.w,p.flag?1:0,p.kills,p.deaths,p.caps]),
       fl:this.flags.map(f=>[f.st,r(f.x),r(f.y),r(f.z),f.by]),sc:this.score,tm:Math.ceil(this.time),ov:Math.ceil(this.over),wn:this.winner,pk:this.packs.map(t=>t>0?0:1)};}
 }
-const api={Game,WEAPONS,MELEE,TEAMS,BOXES,PACKS,HX,HZ,EYE,HT,R,SPEED,CARRY_SPEED,FLAG_X,WIN,RESPAWN,move,raycast,dirOf,spread,hits,clamp,free,cellOf,field,GW};
+const api={Game,WEAPONS,MELEE,TEAMS,BOXES,PACKS,HX,HZ,EYE,HT,R,SPEED,CARRY_SPEED,FLAG_X,WIN,RESPAWN,move,steer,raycast,dirOf,spread,hits,clamp,free,cellOf,field,GW};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FF=api;
 })(typeof window!=='undefined'?window:globalThis);
