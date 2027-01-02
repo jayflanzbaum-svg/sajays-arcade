@@ -119,6 +119,21 @@ function eye(p){const o=[p.x,p.y+EYE,p.z],fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw
   for(const w of WINS){const dy=p.y-w.y;if(dy<-.2||dy>.4)continue;const dx=p.x-w.x,dz=p.z-w.z,out=dx*w.nx+dz*w.nz,al=dx*w.nz-dz*w.nx;if(out>-.4||out<-1||Math.abs(al)>w.w/2-.1||fx*w.nx+fz*w.nz<.55)continue;
     const q=clamp(al,-w.w/2+.3,w.w/2-.3);return[w.x+w.nx*.42+q*w.nz,o[1],w.z+w.nz*.42-q*w.nx,1];}
   return o;}
+// Personal space for a human player: keeps walls an arm's length from the face. Walks at an angle slide along the wall,
+// turning to face a close wall eases you back. Only looks at eye height, so doors, windows, stairs and low walls are unaffected.
+const SPACE=1.7,HOLES=[...WINS,...DOORS]; // the inside edges of window and door frames don't count as walls
+function ahead(p,yaw,max){const d=[-Math.sin(yaw),0,-Math.cos(yaw)],h=raycast([p.x,p.y+EYE,p.z],d,max);if(h.n)for(const w of HOLES){const a=p.x+d[0]*h.t-w.x,b=p.z+d[2]*h.t-w.z;if(Math.abs(a*w.nx+b*w.nz)<.149&&Math.abs(a*w.nz-b*w.nx)<w.w/2+.02)return null;}
+  if(h.n&&TREES.some(q=>Math.abs(p.x+d[0]*h.t-q.x)<.3&&Math.abs(p.z+d[2]*h.t-q.z)<.3))return null; // tree trunks are thin: just walk round
+  return h.n&&!h.n[1]&&!clearWalk(p,p.x+d[0]*(h.t+.1),p.z+d[2]*(h.t+.1))?{t:h.t,n:h.n,gap:h.t*Math.abs(d[0]*h.n[0]+d[2]*h.n[2])}:null;}
+function comfort(p,yaw,mx,mz,speed,SPACE){
+  SPACE=SPACE||(inLot(p.x,p.z,0)?1.15:1.7);let wall=false,turn=0;const l=Math.hypot(mx,mz);
+  if(l>.05)for(let k=0;k<2;k++){const h=ahead(p,Math.atan2(-mx,-mz),SPACE+.65);if(!h)break;const into=-(mx*h.n[0]+mz*h.n[2]),most=clamp((h.gap-SPACE)*7/speed,0,1);if(into<=most)break;mx+=h.n[0]*(into-most);mz+=h.n[2]*(into-most);wall=true;if(Math.hypot(mx,mz)<.05)break;}
+  if(!eye({x:p.x,y:p.y,z:p.z,yaw})[3]){const f=ahead(p,yaw,SPACE);if(f&&f.gap<SPACE-.05){const q=Math.min(.5,(SPACE-f.gap)*1.2);mx+=f.n[0]*q;mz+=f.n[2]*q;}}
+  // which way is open, for turning away from a wall you are walking into
+  if(wall&&ahead(p,yaw,SPACE+.55))for(let a=.25;a<2&&!turn;a+=.25){const L=!ahead(p,yaw+a,3),R_=!ahead(p,yaw-a,3);if(L||R_)turn=L&&R_?0:L?1:-1;if(L&&R_)turn=ahead(p,yaw+a,6)?-1:1;}
+  if(wall&&!turn&&ahead(p,yaw,SPACE+.55))turn=1;
+  return{mx,mz,wall,turn};
+}
 const dirOf=(yaw,pitch)=>[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
 function spread(yaw,pitch,s){return dirOf(yaw+(Math.random()-.5)*2*s,pitch+(Math.random()-.5)*2*s);}
 
@@ -258,6 +273,6 @@ class Game{
     return{t:'s',pl:[...this.pl.values()].map(p=>[p.id,p.name,p.team,p.bot?1:0,r(p.x),r(p.y),r(p.z),r(p.yaw),r(p.pitch),Math.ceil(p.hp),r(Math.max(0,p.dead)),p.w,p.flag?1:0,p.kills,p.deaths,p.caps]),
       fl:this.flags.map(f=>[f.st,r(f.x),r(f.y),r(f.z),f.by]),sc:this.score,tm:Math.ceil(this.time),ov:Math.ceil(this.over),wn:this.winner,pk:this.packs.map(t=>t>0?0:1)};}
 }
-const api={Game,WEAPONS,MELEE,TEAMS,BOXES,WINS,DOORS,ROOFS,TREES,SHRUBS,ROCKS,PACKS,LOTS:lots,HX,HZ,TX,TZ,TW,TD,grid,H,EYE,HT,R,SPEED,CARRY_SPEED,FLAG_X,WIN,RESPAWN,move,steer,raycast,leafy,sees,eye,dirOf,spread,hits,groundAt,clamp,clearWalk,nodeOf,field,inLot,nav:{NX,NY,NZ,adj,main,FAR},POSTS};
+const api={Game,WEAPONS,MELEE,TEAMS,BOXES,WINS,DOORS,ROOFS,TREES,SHRUBS,ROCKS,PACKS,LOTS:lots,HX,HZ,TX,TZ,TW,TD,grid,H,EYE,HT,R,SPEED,CARRY_SPEED,FLAG_X,WIN,RESPAWN,move,steer,raycast,leafy,sees,eye,dirOf,spread,hits,groundAt,clamp,clearWalk,comfort,ahead,SPACE,nodeOf,field,inLot,nav:{NX,NY,NZ,adj,main,FAR},POSTS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FF=api;
 })(typeof window!=='undefined'?window:globalThis);

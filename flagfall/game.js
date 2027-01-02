@@ -236,7 +236,7 @@ function drawMap(){const g=mg;g.drawImage(mapBase,0,0);
   if(!me.dead){const x=mx_(me.x),z=mz_(me.z),r=24+Math.sin(performance.now()/180)*4,low=z<70;g.strokeStyle='#ffe03a';g.lineWidth=4;g.beginPath();g.arc(x,z,r,0,7);g.stroke();g.font='700 24px "Chakra Petch",sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#17120e';const tx=clamp(x,30,mapC.width-30),ty=low?z+50:z-34;g.strokeText('YOU',tx,ty);g.fillStyle='#ffe03a';g.fillText('YOU',tx,ty);}}
 
 // ================= frame =================
-let camY=0,lean=0,ex=0,ez=0,slow=.016,low=0,lowAt=4,prev=performance.now(),upT=0,hudT=0;const v3=new T.Vector3();
+let wallV=0,camY=0,lean=0,ex=0,ez=0,slow=.016,low=0,lowAt=4,prev=performance.now(),upT=0,hudT=0;const v3=new T.Vector3();
 function marker(i,f){const el=$('m'+i);const y=f[2]+(f[0]==='carried'?2.9:3.1);v3.set(f[1],y,f[3]).project(cam);const mineC=f[0]==='carried'&&f[4]===myId;let x=v3.x,yy=v3.y;if(v3.z>1){x=-x;yy=-yy;const m=Math.max(Math.abs(x),Math.abs(yy),.01);x/=m;yy/=m;}
   el.hidden=mineC;el.style.left=(50+clamp(x,-.94,.94)*50)+'%';el.style.top=(50-clamp(yy,-.8,.8)*50)+'%';const d=me?Math.round(Math.hypot(f[1]-me.x,f[3]-me.z)):0;const t=(me&&me.team===i?'Yours':'Take it')+(f[0]==='carried'?' (stolen)':f[0]==='down'?' (dropped)':'')+' '+d+'m';if(el.textContent!==t)el.textContent=t;}
 // arrow that shows the way to the goal, walking around walls rather than pointing through them
@@ -265,7 +265,7 @@ function frame(now){
       if(easy()){pitch+=((tgt?tgt.pitch:lean>.5&&me.y>F.H(me.x,me.z)+2?-.3:0)-pitch)*Math.min(1,dt*8);if(tgt&&!w)yaw+=clamp(tgt.off,-1.6*dt,1.6*dt);}}
     if(alive()){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-gy,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+gx,s=Math.sin(yaw),c=Math.cos(yaw);
       const ox=me.x,oz=me.z;const k=Math.min(1,dt*12),l=Math.max(1,Math.hypot(f,r));mvx+=((-s*f+c*r)/l-mvx)*k;mvz+=((-c*f-s*r)/l-mvz)*k;if(!f&&!r&&Math.hypot(mvx,mvz)<.03)mvx=mvz=0;
-      const hop=keys.KeyJ||keys.ShiftLeft||keys.ShiftRight||(easy()&&stuckT>.12);F.move(me,mvx,mvz,hop||gj,me.flag?F.CARRY_SPEED:F.SPEED,dt);sp=Math.hypot(me.x-ox,me.z-oz)/dt;stuckT=(f||r)&&sp<2&&me.on?stuckT+dt:0;if(me.on)bob+=sp*dt;if(firing||gf||keys.Space)shoot();}
+      const hop=keys.KeyJ||keys.ShiftLeft||keys.ShiftRight||(easy()&&stuckT>.12);const cf=F.comfort(me,yaw,mvx,mvz,F.SPEED,snap.fl.some(q=>q[0]==='down'&&Math.hypot(q[1]-me.x,q[3]-me.z)<3)?.6:0);if(easy()&&cf.turn&&f>0&&!keys.ArrowLeft&&!keys.ArrowRight&&!tgt){wallV+=(cf.turn-wallV)*Math.min(1,dt*8);}else wallV+=(0-wallV)*Math.min(1,dt*10);yaw+=wallV*2*dt;F.move(me,cf.mx,cf.mz,hop||gj,me.flag?F.CARRY_SPEED:F.SPEED,dt);sp=Math.hypot(me.x-ox,me.z-oz)/dt;stuckT=(f||r)&&sp<2&&me.on&&!cf.wall&&Math.abs(me.x)<F.HX-.5&&Math.abs(me.z)<F.HZ-.5?stuckT+dt:0;if(me.on)bob+=sp*dt;if(firing||gf||keys.Space)shoot();}
     upT+=dt;if(upT>.045){upT=0;report();}
     const eye=myEye(),kk=Math.min(1,dt*11);lean+=((eye[3]?1:0)-lean)*kk;if(Math.hypot(eye[0]-me.x-ex,eye[2]-me.z-ez)>3)ex=ez=0;ex+=(eye[0]-me.x-ex)*kk;ez+=(eye[2]-me.z-ez)*kk;const cy=me.y+(me.dead?(F.RESPAWN-me.dead)*1.2:0);camY=Math.abs(cy-camY)>1.8?cy:camY+(cy-camY)*Math.min(1,dt*(me.on?15:40));
     cam.position.set(me.x+ex,camY+F.EYE+Math.sin(bob*1.6)*.02,me.z+ez);cam.rotation.set(pitch,yaw,0);
